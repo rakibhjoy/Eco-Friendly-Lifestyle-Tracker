@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - EcoTracker{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'tracker:energy_list' %}" class="text-eco-600 hover:underline text-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Energy List
+        </a>
+        <h1 class="text-3xl font-bold text-gray-800 mt-2">⚡ {{ title }}</h1>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                {{ form.date }}
+                {% if form.date.errors %}<p class="mt-1 text-xs text-red-500">{{ form.date.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Energy Type</label>
+                {{ form.energy_type }}
+                {% if form.energy_type.errors %}<p class="mt-1 text-xs text-red-500">{{ form.energy_type.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Usage Amount</label>
+                {{ form.usage_amount }}
+                {% if form.usage_amount.errors %}<p class="mt-1 text-xs text-red-500">{{ form.usage_amount.errors.0 }}</p>{% endif %}
+                <p id="unit-hint" class="mt-1 text-xs text-gray-400">Select an energy type to see the unit.</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                {{ form.notes }}
+            </div>
+
+            <!-- CO2 Preview -->
+            <div id="co2-preview" class="bg-eco-50 rounded-xl p-4 border border-eco-100 hidden">
+                <p class="text-sm text-eco-700">
+                    <i class="fas fa-calculator mr-1"></i>
+                    Estimated CO₂: <span id="co2-value" class="font-bold text-lg">0</span> kg
+                </p>
+            </div>
+
+            <div class="flex space-x-3">
+                <button type="submit" class="px-6 py-3 bg-eco-600 text-white font-semibold rounded-lg hover:bg-eco-700 transition">
+                    Save Entry
+                </button>
+                <a href="{% url 'tracker:energy_list' %}" class="px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const co2Factors = {
+        'electricity': 0.233, 'natural_gas': 2.0, 'water': 0.344,
+        'heating_oil': 2.68, 'propane': 1.51
+    };
+    const units = {
+        'electricity': 'kWh', 'natural_gas': 'm³', 'water': 'm³',
+        'heating_oil': 'liters', 'propane': 'liters'
+    };
+
+    const typeSelect = document.querySelector('select[name="energy_type"]');
+    const amountInput = document.querySelector('input[name="usage_amount"]');
+    const preview = document.getElementById('co2-preview');
+    const co2Value = document.getElementById('co2-value');
+    const unitHint = document.getElementById('unit-hint');
+
+    function updateCO2Preview() {
+        const type = typeSelect?.value;
+        const amount = parseFloat(amountInput?.value) || 0;
+
+        if (type && units[type]) {
+            unitHint.textContent = `Unit: ${units[type]}`;
+        }
+
+        if (type && amount > 0) {
+            const co2 = (amount * (co2Factors[type] || 0)).toFixed(3);
+            co2Value.textContent = co2;
+            preview.classList.remove('hidden');
+        } else {
+            preview.classList.add('hidden');
+        }
+    }
+
+    typeSelect?.addEventListener('change', updateCO2Preview);
+    amountInput?.addEventListener('input', updateCO2Preview);
+    updateCO2Preview();
+</script>
+{% endblock %}

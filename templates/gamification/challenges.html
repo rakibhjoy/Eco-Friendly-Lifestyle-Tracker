@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Challenges - EcoTracker{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-800">🎯 Eco Challenges</h1>
+    <p class="text-gray-500 mt-1">Join challenges to reduce your carbon footprint and earn rewards</p>
+</div>
+
+<!-- Active Challenges -->
+<h2 class="text-xl font-bold text-gray-800 mb-4">Available Challenges</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+    {% for challenge in active_challenges %}
+    <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 hover:shadow-lg transition">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-3xl">{{ challenge.icon }}</span>
+            <span class="text-xs px-2 py-1 rounded-full
+                {% if challenge.status == 'active' %}bg-green-100 text-green-700
+                {% else %}bg-gray-100 text-gray-600{% endif %} font-medium">
+                {{ challenge.status|title }}
+            </span>
+        </div>
+        <h3 class="text-lg font-bold text-gray-800">{{ challenge.title }}</h3>
+        <p class="text-sm text-gray-500 mt-2">{{ challenge.description }}</p>
+        
+        <div class="mt-4 space-y-2">
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-gray-500">Target: {{ challenge.target_value }} kg CO₂</span>
+                <span class="font-medium text-eco-600">+{{ challenge.points_reward }} pts</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-gray-400">
+                <span>{{ challenge.start_date|date:"M d" }} - {{ challenge.end_date|date:"M d, Y" }}</span>
+                <span>{{ challenge.days_remaining }} days left</span>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            {% if challenge.id in user_challenge_ids %}
+            <span class="inline-flex items-center px-4 py-2 bg-eco-100 text-eco-700 rounded-lg text-sm font-medium">
+                <i class="fas fa-check mr-2"></i> Joined
+            </span>
+            {% else %}
+            <form method="post" action="{% url 'gamification:join_challenge' challenge.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="w-full px-4 py-2 bg-eco-600 text-white rounded-lg text-sm font-medium hover:bg-eco-700 transition">
+                    Join Challenge 🎯
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-span-full text-center py-12 text-gray-400">
+        <div class="text-5xl mb-4">🎯</div>
+        <p class="text-lg">No active challenges right now. Check back soon!</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- My Challenges -->
+{% if user_challenges %}
+<h2 class="text-xl font-bold text-gray-800 mb-4">My Challenges</h2>
+<div class="space-y-4">
+    {% for uc in user_challenges %}
+    <div class="bg-white rounded-xl shadow-md p-5 border border-gray-100">
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl">{{ uc.challenge.icon }}</span>
+                <div>
+                    <h4 class="font-bold text-gray-800">{{ uc.challenge.title }}</h4>
+                    <p class="text-xs text-gray-400">Joined {{ uc.joined_at|date:"M d, Y" }}</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-sm font-bold {% if uc.is_completed %}text-green-600{% else %}text-blue-600{% endif %}">
+                    {% if uc.is_completed %}✅ Completed{% else %}{{ uc.progress_percent }}%{% endif %}
+                </span>
+            </div>
+        </div>
+        <div class="bg-gray-200 rounded-full h-3 mt-3">
+            <div class="rounded-full h-3 transition-all {% if uc.is_completed %}bg-green-500{% else %}bg-blue-500{% endif %}" 
+                 style="width: {{ uc.progress_percent }}%"></div>
+        </div>
+        <div class="flex items-center justify-between mt-2 text-xs text-gray-400">
+            <span>{{ uc.progress }}/{{ uc.challenge.target_value }} kg CO₂ reduced</span>
+            <span>{{ uc.challenge.days_remaining }} days remaining</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}Leaderboard - EcoTracker{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-800">🏆 Leaderboard</h1>
+    <p class="text-gray-500 mt-1">See how you compare with other eco warriors</p>
+</div>
+
+<!-- Top 3 Podium -->
+{% if leaderboard|length >= 3 %}
+<div class="grid grid-cols-3 gap-4 mb-8">
+    <!-- 2nd Place -->
+    <div class="bg-white rounded-xl shadow-md p-6 border-2 border-gray-200 text-center mt-8">
+        <div class="text-4xl mb-2">🥈</div>
+        <div class="w-14 h-14 mx-auto bg-gray-400 rounded-full flex items-center justify-center text-white text-xl font-bold">
+            {{ leaderboard.1.user.first_name|first|upper }}
+        </div>
+        <h3 class="mt-2 font-bold text-gray-800">{{ leaderboard.1.user.get_full_name|default:leaderboard.1.user.username }}</h3>
+        <p class="text-sm text-gray-500">{{ leaderboard.1.points }} pts</p>
+        <p class="text-xs text-gray-400">{{ leaderboard.1.total_co2 }} kg CO₂</p>
+    </div>
+    <!-- 1st Place -->
+    <div class="bg-gradient-to-b from-yellow-50 to-white rounded-xl shadow-lg p-6 border-2 border-yellow-400 text-center">
+        <div class="text-5xl mb-2">🥇</div>
+        <div class="w-16 h-16 mx-auto bg-yellow-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
+            {{ leaderboard.0.user.first_name|first|upper }}
+        </div>
+        <h3 class="mt-2 text-lg font-bold text-gray-800">{{ leaderboard.0.user.get_full_name|default:leaderboard.0.user.username }}</h3>
+        <p class="text-sm text-yellow-600 font-semibold">{{ leaderboard.0.points }} pts</p>
+        <p class="text-xs text-gray-400">{{ leaderboard.0.total_co2 }} kg CO₂</p>
+    </div>
+    <!-- 3rd Place -->
+    <div class="bg-white rounded-xl shadow-md p-6 border-2 border-orange-200 text-center mt-8">
+        <div class="text-4xl mb-2">🥉</div>
+        <div class="w-14 h-14 mx-auto bg-orange-400 rounded-full flex items-center justify-center text-white text-xl font-bold">
+            {{ leaderboard.2.user.first_name|first|upper }}
+        </div>
+        <h3 class="mt-2 font-bold text-gray-800">{{ leaderboard.2.user.get_full_name|default:leaderboard.2.user.username }}</h3>
+        <p class="text-sm text-gray-500">{{ leaderboard.2.points }} pts</p>
+        <p class="text-xs text-gray-400">{{ leaderboard.2.total_co2 }} kg CO₂</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Full Leaderboard Table -->
+<div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="bg-eco-50 border-b border-eco-100">
+                    <th class="text-center py-3 px-4 font-semibold text-eco-800 w-16">Rank</th>
+                    <th class="text-left py-3 px-4 font-semibold text-eco-800">User</th>
+                    <th class="text-right py-3 px-4 font-semibold text-eco-800">Points</th>
+                    <th class="text-right py-3 px-4 font-semibold text-eco-800">Badges</th>
+                    <th class="text-right py-3 px-4 font-semibold text-eco-800">Entries</th>
+                    <th class="text-right py-3 px-4 font-semibold text-eco-800">Total CO₂ (kg)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in leaderboard %}
+                <tr class="border-b border-gray-50 hover:bg-eco-50/50 transition
+                    {% if entry.user == request.user %}bg-eco-50 font-semibold{% endif %}">
+                    <td class="py-3 px-4 text-center">
+                        {% if entry.rank == 1 %}🥇
+                        {% elif entry.rank == 2 %}🥈
+                        {% elif entry.rank == 3 %}🥉
+                        {% else %}{{ entry.rank }}{% endif %}
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 bg-eco-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                                {{ entry.user.first_name|first|upper }}{{ entry.user.last_name|first|upper }}
+                            </div>
+                            <span>{{ entry.user.get_full_name|default:entry.user.username }}</span>
+                            {% if entry.user == request.user %}
+                            <span class="text-xs bg-eco-100 text-eco-700 px-2 py-0.5 rounded-full">You</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-eco-600">{{ entry.points }}</td>
+                    <td class="py-3 px-4 text-right">{{ entry.badges_count }}</td>
+                    <td class="py-3 px-4 text-right">{{ entry.total_entries }}</td>
+                    <td class="py-3 px-4 text-right">{{ entry.total_co2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="py-12 text-center text-gray-400">
+                        <div class="text-5xl mb-4">🏆</div>
+                        <p class="text-lg">No users on the leaderboard yet!</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Social Sharing -->
+<div class="mt-8 bg-white rounded-xl shadow-md p-6 border border-gray-100">
+    <h3 class="text-lg font-bold text-gray-800 mb-3">📢 Share Your Achievements</h3>
+    <p class="text-sm text-gray-500 mb-4">Inspire others by sharing your eco journey!</p>
+    <div class="flex space-x-3">
+        <a href="https://twitter.com/intent/tweet?text=I'm tracking my carbon footprint with EcoTracker! 🌍🌱" 
+           target="_blank" 
+           class="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm hover:bg-blue-600 transition">
+            <i class="fab fa-twitter mr-1"></i> Twitter
+        </a>
+        <a href="https://www.facebook.com/sharer/sharer.php?quote=I'm tracking my carbon footprint with EcoTracker! 🌍🌱"
+           target="_blank"
+           class="px-4 py-2 bg-blue-700 text-white rounded-lg text-sm hover:bg-blue-800 transition">
+            <i class="fab fa-facebook mr-1"></i> Facebook
+        </a>
+        <a href="https://www.linkedin.com/sharing/share-offsite/?url=eco-tracker.com"
+           target="_blank"
+           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition">
+            <i class="fab fa-linkedin mr-1"></i> LinkedIn
+        </a>
+    </div>
+</div>
+{% endblock %}

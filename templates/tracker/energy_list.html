@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Energy Tracker - EcoTracker{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">⚡ Energy Tracker</h1>
+        <p class="text-gray-500 mt-1">Track your energy usage CO₂ emissions</p>
+    </div>
+    <a href="{% url 'tracker:energy_add' %}" class="px-5 py-2.5 bg-eco-600 text-white font-medium rounded-lg hover:bg-eco-700 transition flex items-center space-x-2">
+        <i class="fas fa-plus"></i>
+        <span>Log Energy</span>
+    </a>
+</div>
+
+<!-- Search & Filter -->
+<div class="bg-white rounded-xl shadow-md p-4 border border-gray-100 mb-6">
+    <form method="get" class="flex flex-col md:flex-row gap-3">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search entries..." 
+            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+        <select name="type" class="px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500">
+            <option value="">All Types</option>
+            {% for key, label in energy_types %}
+            <option value="{{ key }}" {% if type_filter == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-5 py-2 bg-eco-600 text-white rounded-lg hover:bg-eco-700 transition">
+            <i class="fas fa-search mr-1"></i> Search
+        </button>
+    </form>
+</div>
+
+<!-- Entries Table -->
+<div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="bg-eco-50 border-b border-eco-100">
+                    <th class="text-left py-3 px-4 font-semibold text-eco-800">Date</th>
+                    <th class="text-left py-3 px-4 font-semibold text-eco-800">Type</th>
+                    <th class="text-right py-3 px-4 font-semibold text-eco-800">Usage</th>
+                    <th class="text-right py-3 px-4 font-semibold text-eco-800">CO₂ (kg)</th>
+                    <th class="text-left py-3 px-4 font-semibold text-eco-800">Notes</th>
+                    <th class="text-center py-3 px-4 font-semibold text-eco-800">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr class="border-b border-gray-50 hover:bg-eco-50/50 transition">
+                    <td class="py-3 px-4">{{ entry.date|date:"M d, Y" }}</td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {% if entry.energy_type == 'electricity' %}bg-yellow-100 text-yellow-700
+                            {% elif entry.energy_type == 'natural_gas' %}bg-orange-100 text-orange-700
+                            {% elif entry.energy_type == 'water' %}bg-blue-100 text-blue-700
+                            {% else %}bg-gray-100 text-gray-700{% endif %}">
+                            {{ entry.get_energy_type_display }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-medium">{{ entry.usage_amount }} {{ entry.unit_label }}</td>
+                    <td class="py-3 px-4 text-right font-bold text-eco-700">{{ entry.co2_emission }}</td>
+                    <td class="py-3 px-4 text-gray-500 truncate max-w-[200px]">{{ entry.notes|default:"-" }}</td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="flex items-center justify-center space-x-2">
+                            <a href="{% url 'tracker:energy_edit' entry.pk %}" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'tracker:energy_delete' entry.pk %}" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="py-12 text-center text-gray-400">
+                        <div class="text-4xl mb-3">⚡</div>
+                        <p class="text-lg font-medium">No energy entries yet</p>
+                        <p class="text-sm">Start logging your energy usage to track your footprint.</p>
+                        <a href="{% url 'tracker:energy_add' %}" class="inline-block mt-4 px-4 py-2 bg-eco-600 text-white rounded-lg hover:bg-eco-700 transition">
+                            Log Your First Entry
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if entries.has_other_pages %}
+    <div class="px-4 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-center space-x-2">
+        {% if entries.has_previous %}
+        <a href="?page={{ entries.previous_page_number }}&q={{ query }}&type={{ type_filter }}" class="px-3 py-1 bg-white border border-gray-300 rounded-lg text-sm hover:bg-eco-50 transition">← Previous</a>
+        {% endif %}
+        <span class="text-sm text-gray-500">Page {{ entries.number }} of {{ entries.paginator.num_pages }}</span>
+        {% if entries.has_next %}
+        <a href="?page={{ entries.next_page_number }}&q={{ query }}&type={{ type_filter }}" class="px-3 py-1 bg-white border border-gray-300 rounded-lg text-sm hover:bg-eco-50 transition">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

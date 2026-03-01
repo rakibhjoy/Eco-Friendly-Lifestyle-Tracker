@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - EcoTracker{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'tracker:food_list' %}" class="text-eco-600 hover:underline text-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Food List
+        </a>
+        <h1 class="text-3xl font-bold text-gray-800 mt-2">🍽️ {{ title }}</h1>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                {{ form.date }}
+                {% if form.date.errors %}<p class="mt-1 text-xs text-red-500">{{ form.date.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Meal Type</label>
+                    {{ form.meal_type }}
+                    {% if form.meal_type.errors %}<p class="mt-1 text-xs text-red-500">{{ form.meal_type.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Food Category</label>
+                    {{ form.food_category }}
+                    {% if form.food_category.errors %}<p class="mt-1 text-xs text-red-500">{{ form.food_category.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Servings</label>
+                {{ form.servings }}
+                {% if form.servings.errors %}<p class="mt-1 text-xs text-red-500">{{ form.servings.errors.0 }}</p>{% endif %}
+                <p class="mt-1 text-xs text-gray-400">CO₂ will be estimated based on food category and servings.</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                {{ form.notes }}
+            </div>
+
+            <!-- CO2 Preview -->
+            <div id="co2-preview" class="bg-eco-50 rounded-xl p-4 border border-eco-100 hidden">
+                <p class="text-sm text-eco-700">
+                    <i class="fas fa-calculator mr-1"></i>
+                    Estimated CO₂: <span id="co2-value" class="font-bold text-lg">0</span> kg
+                </p>
+            </div>
+
+            <div class="flex space-x-3">
+                <button type="submit" class="px-6 py-3 bg-eco-600 text-white font-semibold rounded-lg hover:bg-eco-700 transition">
+                    Save Entry
+                </button>
+                <a href="{% url 'tracker:food_list' %}" class="px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const co2Factors = {
+        'beef': 6.61, 'lamb': 5.84, 'pork': 1.72, 'chicken': 1.26, 'fish': 1.34,
+        'dairy': 1.05, 'eggs': 0.53, 'vegetables': 0.17, 'fruits': 0.22,
+        'grains': 0.51, 'legumes': 0.16, 'vegan_meal': 0.45, 'vegetarian_meal': 0.85
+    };
+
+    const catSelect = document.querySelector('select[name="food_category"]');
+    const servingsInput = document.querySelector('input[name="servings"]');
+    const preview = document.getElementById('co2-preview');
+    const co2Value = document.getElementById('co2-value');
+
+    function updateCO2Preview() {
+        const cat = catSelect?.value;
+        const servings = parseFloat(servingsInput?.value) || 0;
+        if (cat && servings > 0) {
+            const co2 = (servings * (co2Factors[cat] || 0)).toFixed(3);
+            co2Value.textContent = co2;
+            preview.classList.remove('hidden');
+        } else {
+            preview.classList.add('hidden');
+        }
+    }
+
+    catSelect?.addEventListener('change', updateCO2Preview);
+    servingsInput?.addEventListener('input', updateCO2Preview);
+    updateCO2Preview();
+</script>
+{% endblock %}

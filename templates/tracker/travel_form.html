@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - EcoTracker{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'tracker:travel_list' %}" class="text-eco-600 hover:underline text-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Travel List
+        </a>
+        <h1 class="text-3xl font-bold text-gray-800 mt-2">🚗 {{ title }}</h1>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                {{ form.date }}
+                {% if form.date.errors %}
+                    <p class="mt-1 text-xs text-red-500">{{ form.date.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Travel Mode</label>
+                {{ form.travel_mode }}
+                {% if form.travel_mode.errors %}
+                    <p class="mt-1 text-xs text-red-500">{{ form.travel_mode.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Distance (km)</label>
+                {{ form.distance_km }}
+                {% if form.distance_km.errors %}
+                    <p class="mt-1 text-xs text-red-500">{{ form.distance_km.errors.0 }}</p>
+                {% endif %}
+                <p class="mt-1 text-xs text-gray-400">CO₂ will be calculated automatically based on travel mode.</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                {{ form.notes }}
+            </div>
+
+            <!-- CO2 Preview -->
+            <div id="co2-preview" class="bg-eco-50 rounded-xl p-4 border border-eco-100 hidden">
+                <p class="text-sm text-eco-700">
+                    <i class="fas fa-calculator mr-1"></i> 
+                    Estimated CO₂: <span id="co2-value" class="font-bold text-lg">0</span> kg
+                </p>
+            </div>
+
+            <div class="flex space-x-3">
+                <button type="submit" class="px-6 py-3 bg-eco-600 text-white font-semibold rounded-lg hover:bg-eco-700 transition">
+                    Save Entry
+                </button>
+                <a href="{% url 'tracker:travel_list' %}" class="px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // CO2 emission factors
+    const co2Factors = {
+        'car': 0.21, 'bus': 0.089, 'train': 0.041, 'bike': 0.0, 'walk': 0.0,
+        'plane': 0.255, 'electric_car': 0.053, 'motorcycle': 0.103, 'carpool': 0.105
+    };
+
+    const modeSelect = document.querySelector('select[name="travel_mode"]');
+    const distanceInput = document.querySelector('input[name="distance_km"]');
+    const preview = document.getElementById('co2-preview');
+    const co2Value = document.getElementById('co2-value');
+
+    function updateCO2Preview() {
+        const mode = modeSelect?.value;
+        const distance = parseFloat(distanceInput?.value) || 0;
+        if (mode && distance > 0) {
+            const co2 = (distance * (co2Factors[mode] || 0)).toFixed(3);
+            co2Value.textContent = co2;
+            preview.classList.remove('hidden');
+        } else {
+            preview.classList.add('hidden');
+        }
+    }
+
+    modeSelect?.addEventListener('change', updateCO2Preview);
+    distanceInput?.addEventListener('input', updateCO2Preview);
+    updateCO2Preview();
+</script>
+{% endblock %}
